@@ -1,8 +1,9 @@
 import mongoose from "mongoose";
 import AuthRoles from "../utils/authRoles"
-import bcrypt from "bcryptjs";
+import bcrypt, { compare } from "bcryptjs";
 import JWT from "jsonwebtoken";
 import crypto from "crypto";
+import config from "../config/index"
 
 const userSchema = mongoose.Schema(
     {
@@ -43,4 +44,27 @@ userSchema.pre("save", async function(next){
     this.password = await bcrypt.hash(this.password, 10)
     next()
 })
+//Using more functionality to schema
+userSchema.method = {
+    //Compare Password
+    comparePassword: async function(enteredPassword) {
+        return await bcrypt.comparePassword(enteredPassword, this.password)
+    },
+    //Generate jwt token 
+    getJwtToken: function(){
+        return JWT.sign(
+            {
+                _id: this._id,
+                role: this.role,
+            },
+            config.JWT_SECRET,
+            {
+                expiresIn:config.JWTEXPIRY
+            }
+        )
+
+    }
+
+}
+
 export default mongoose.model("User",userSchema)
